@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { copy, minutes, slug, tags, url, type Collection, type Language } from '../site';
+interface Props { lang: Language; type: Collection; entry: CollectionEntry<Collection>; }
+const { lang, type, entry } = Astro.props;
+const t = copy[lang];
+const { title, summary, tags: topics, order } = entry.data;
+const project = type === 'projects';
+---
+<li class:list={['card', project ? 'project-card' : 'post-card']} data-entry data-tags={topics.join(' ')} data-search={project ? undefined : [title, summary, entry.body ?? '', ...topics.map((topic) => tags[lang][topic])].join(' ')}>
+  <article>
+    {project && <div class:list={['card-art', 'art-' + ((order - 1) % 3)]} aria-hidden="true"><i></i><i></i><i></i></div>}
+    <div class="card-content">
+      <div class="meta">{topics.map((topic) => <span class="tag">{tags[lang][topic]}</span>)}{!project && <span>{minutes(entry.body)} {t.mins}</span>}</div>
+      <h3><a href={url(lang, type + '/' + slug(entry.id))}>{title}</a></h3>
+      <p>{summary}</p>
+      <span class="card-action" aria-hidden="true">{project ? t.details : t.read} <span>↗</span></span>
+    </div>
+  </article>
+</li>

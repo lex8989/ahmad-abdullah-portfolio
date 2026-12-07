@@ -1,0 +1,102 @@
+---
+import '@fontsource-variable/manrope/wght.css';
+import '../styles/site.css';
+import { asset, copy, languages, url, type Language } from '../site';
+
+interface Props {
+  lang: Language;
+  path?: string;
+  otherPath?: string;
+  title: string;
+  description: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+}
+const { lang, path = '', otherPath = path, title, description, type = 'website', noindex } = Astro.props;
+const t = copy[lang];
+const alternates = Object.fromEntries(languages.map((locale) => [locale, url(locale, locale === lang ? path : otherPath)]));
+const absolute = (href: string) => Astro.site ? new URL(href, Astro.site).href : href;
+const pageTitle = title === t.name ? title + ' | ' + t.title : title + ' | ' + t.name;
+const active = path.split('/')[0];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{pageTitle}</title>
+  <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex,follow" />}
+  <meta name="color-scheme" content="light dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <link rel="icon" href={asset('mark.png')} type="image/png" />
+  {Astro.site && <link rel="canonical" href={absolute(alternates[lang])} />}
+  {languages.map((locale) => <link rel="alternate" hreflang={locale} href={absolute(alternates[locale])} />)}
+  <link rel="alternate" hreflang="x-default" href={absolute(alternates.en)} />
+  <meta property="og:type" content={type} />
+  <meta property="og:title" content={pageTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:locale" content={lang === 'en' ? 'en_GB' : 'de_DE'} />
+  <meta property="og:locale:alternate" content={lang === 'en' ? 'de_DE' : 'en_GB'} />
+  {Astro.site && <meta property="og:url" content={absolute(alternates[lang])} />}
+  {Astro.site && <meta property="og:image" content={absolute(asset(lang + '-share.png'))} />}
+  {Astro.site && <meta property="og:image:alt" content={t.name + ' · ' + t.title} />}
+  <script is:inline>
+    try {
+      const mode = localStorage.getItem('aa-theme');
+      if (mode === 'light' || mode === 'dark') document.documentElement.dataset.theme = mode;
+      localStorage.setItem('aa-language', document.documentElement.lang);
+    } catch {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">{t.skip}</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href={url(lang)}>
+        <span class="brand-mark" aria-hidden="true">AA</span>
+        <span>{t.name}</span>
+      </a>
+      <nav class="primary" aria-label={lang === 'en' ? 'Main navigation' : 'Hauptnavigation'}>
+        {t.nav.map(([route, label]) => <a href={url(lang, route)} aria-current={active === route ? 'page' : undefined}>{label}</a>)}
+      </nav>
+      <div class="header-actions">
+        <nav class="languages" aria-label={lang === 'en' ? 'Language' : 'Sprache'}>
+          <a lang="en" hreflang="en" aria-label="EN English" aria-current={lang === 'en' ? 'true' : undefined} href={alternates.en}>EN</a>
+          <a lang="de" hreflang="de" aria-label="DE Deutsch" aria-current={lang === 'de' ? 'true' : undefined} href={alternates.de}>DE</a>
+        </nav>
+        <a class="button button-small" href={url(lang, 'contact')} aria-current={active === 'contact' ? 'page' : undefined}>{t.contact}</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"><slot /></main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div><a class="brand" href={url(lang)}><span class="brand-mark" aria-hidden="true">AA</span>{t.name}</a><p>{t.title} · {t.region}</p></div>
+      <nav aria-label={lang === 'en' ? 'Footer links' : 'Links im Seitenfuß'}>
+        <a href={url(lang, 'imprint')}>{t.imprint}</a>
+        <a href={url(lang, 'privacy')}>{t.privacy}</a>
+        <a href="https://www.linkedin.com/in/ahmad-abdu" rel="me noreferrer">{t.linkedin} <span aria-hidden="true">↗</span></a>
+      </nav>
+      <label class="theme-label" hidden>
+        <span>{t.theme}</span>
+        <select data-theme-select>
+          <option value="system">{t.system}</option><option value="light">{t.light}</option><option value="dark">{t.dark}</option>
+        </select>
+      </label>
+    </div>
+  </footer>
+  <script>
+    const select = document.querySelector<HTMLSelectElement>('[data-theme-select]');
+    if (select) {
+      select.value = document.documentElement.dataset.theme ?? 'system';
+      select.closest('label')!.hidden = false;
+      select.addEventListener('change', () => {
+        if (select.value === 'system') delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = select.value;
+        try { localStorage.setItem('aa-theme', select.value); } catch {}
+      });
+    }
+  </script>
+</body>
+</html>

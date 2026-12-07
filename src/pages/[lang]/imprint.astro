@@ -1,0 +1,23 @@
+---
+import Site from '../../layouts/Site.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import { copy, languages, url, type Language } from '../../site';
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Language;
+const en = lang === 'en';
+const t = copy[lang];
+const description = en ? 'Operator information for this portfolio.' : 'Angaben zum Betreiber dieses Portfolios.';
+---
+<Site {lang} path="imprint" title={t.imprint} {description} noindex>
+  <PageHeading title={t.imprint} {description} />
+  <div class="wrap legal">
+    <div class="prose">
+      <p class="notice">{en ? 'Draft. The operator must review the applicable legal requirements and complete the required details.' : 'Entwurf. Der Betreiber muss die geltenden Anforderungen prüfen und die erforderlichen Angaben ergänzen.'}</p>
+      <h2>{en ? 'Site operator' : 'Betreiber der Website'}</h2>
+      <p>Ahmad Abdullah · {t.region}</p>
+      <p>{en ? '[Complete the legally required operator and contact information, if applicable.]' : '[Gesetzlich erforderliche Anbieter- und Kontaktangaben ergänzen, sofern einschlägig.]'}</p>
+      <h2>{t.contact}</h2>
+      <p><a href={url(lang, 'contact')}>{en ? 'Contact form' : 'Kontaktformular'}</a></p>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,54 @@
+---
+import Card from './Card.astro';
+import { copy, entries, tags, type Collection, type Language } from '../site';
+const { lang, type } = Astro.props as { lang: Language; type: Collection };
+const t = copy[lang];
+const items = await entries(type, lang);
+const blog = type === 'blog';
+const topics = blog ? ['security', 'support', 'career', 'learning'] as const : ['security', 'support', 'programming'] as const;
+---
+<div class="wrap index-list" data-list>
+  <div class="filter-bar" data-filters hidden>
+    <label>{t.filter}
+      <select data-filter>
+        <option value="">{t.all}</option>
+        {topics.map((topic) => <option value={topic}>{tags[lang][topic]}</option>)}
+      </select>
+    </label>
+    {blog && <label>{t.search}<input type="search" data-search-input placeholder={t.searchHint} /></label>}
+    <p class="filter-status" data-status role="status" data-label={t.resultCount}></p>
+  </div>
+  <ul class="card-grid" role="list">
+    {items.map((entry) => <Card lang={lang} type={type} entry={entry} />)}
+  </ul>
+  <p data-empty hidden>{t.empty}</p>
+</div>
+<script>
+  const normalize = (text: string) => text.toLocaleLowerCase().normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '').replaceAll('ß', 'ss');
+  for (const list of document.querySelectorAll<HTMLElement>('[data-list]')) {
+    const controls = list.querySelector<HTMLElement>('[data-filters]')!;
+    const filter = list.querySelector<HTMLSelectElement>('[data-filter]')!;
+    const search = list.querySelector<HTMLInputElement>('[data-search-input]');
+    const status = list.querySelector<HTMLElement>('[data-status]')!;
+    const empty = list.querySelector<HTMLElement>('[data-empty]')!;
+    const cards = [...list.querySelectorAll<HTMLElement>('[data-entry]')].map((element) => ({
+      element, tags: element.dataset.tags!.split(' '), text: normalize(element.dataset.search ?? ''),
+    }));
+    const update = () => {
+      const terms = normalize(search?.value.trim() ?? '').split(/\s+/).filter(Boolean);
+      let count = 0;
+      for (const { element, tags, text } of cards) {
+        const match = (!filter.value || tags.includes(filter.value)) && terms.every((term) => text.includes(term));
+        element.hidden = !match;
+        count += Number(match);
+      }
+      empty.hidden = count > 0;
+      status.textContent = status.dataset.label + ' ' + count;
+    };
+    filter.addEventListener('change', update);
+    search?.addEventListener('input', update);
+    controls.hidden = false;
+    update();
+  }
+</script>

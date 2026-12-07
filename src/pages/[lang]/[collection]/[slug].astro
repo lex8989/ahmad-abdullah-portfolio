@@ -1,0 +1,47 @@
+---
+import { render } from 'astro:content';
+import Site from '../../../layouts/Site.astro';
+import { copy, entries, languages, minutes, slug, tags, url, type Collection, type Language } from '../../../site';
+
+export async function getStaticPaths() {
+  const collections = ['projects', 'blog'] as const;
+  const groups = await Promise.all(languages.flatMap((lang) => collections.map(async (collection) =>
+    (await entries(collection, lang)).map((entry) => ({
+      params: { lang, collection, slug: slug(entry.id) }, props: { entry },
+    }))
+  )));
+  const paths = groups.flat();
+  for (const { params } of paths) {
+    if (!paths.some(({ params: other }) => other.lang !== params.lang && other.collection === params.collection && other.slug === params.slug)) {
+      throw new Error('Missing translation for ' + params.lang + '/' + params.collection + '/' + params.slug);
+    }
+  }
+  return paths;
+}
+const lang = Astro.params.lang as Language;
+const collection = Astro.params.collection as Collection;
+const { entry } = Astro.props;
+const t = copy[lang];
+const { Content, headings } = await render(entry);
+const label = collection === 'projects' ? t.nav[2][1] : 'Blog';
+const checklist = ['support-escalation', 'tier-2-checklist'].includes(Astro.params.slug!);
+---
+<Site {lang} path={collection + '/' + Astro.params.slug} title={entry.data.title} description={entry.data.summary} type="article">
+  <article class="wrap article-shell">
+    <header class="article-header">
+      <a class="back-link" href={url(lang, collection)}>← {t.back} {label}</a>
+      <div class="meta">{entry.data.tags.map((topic: keyof typeof tags.en) => <span class="tag">{tags[lang][topic]}</span>)}<span>{minutes(entry.body)} {t.mins}</span></div>
+      <h1>{entry.data.title}</h1>
+      <p class="lead">{entry.data.summary}</p>
+      {checklist && <a class="button button-outline" href={url(lang, 'checklist')}>{t.checklist} ↗</a>}
+    </header>
+    <div class="article-grid">
+      <div class="prose"><Content /></div>
+      <nav class="article-nav" aria-label={lang === 'en' ? 'On this page' : 'Auf dieser Seite'}>
+        <h2>{lang === 'en' ? 'On this page' : 'Auf dieser Seite'}</h2>
+        <ul role="list">{headings.filter((heading) => heading.depth === 2).map((heading) =>
+          <li><a href={'#' + heading.slug}>{heading.text}</a></li>)}</ul>
+      </nav>
+    </div>
+  </article>
+</Site>

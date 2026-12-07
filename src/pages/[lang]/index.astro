@@ -1,0 +1,48 @@
+---
+import Site from '../../layouts/Site.astro';
+import Card from '../../components/Card.astro';
+import { profile } from '../../profile';
+import { asset, copy, entries, languages, url, type Language } from '../../site';
+
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Language;
+const t = copy[lang];
+const [projects, blog] = await Promise.all([entries('projects', lang), entries('blog', lang)]);
+const skills = profile[lang].skills.slice(0, 3);
+---
+<Site {lang} title={t.name} description={t.position}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span aria-hidden="true"></span>{t.kicker}</p>
+        <h1>Ahmad<br />Abdullah<span>.</span></h1>
+        <p class="lead">{t.position}</p>
+        <div class="actions">
+          <a class="button" href={url(lang, 'projects')}>{t.projects} <span aria-hidden="true">↗</span></a>
+          <a class="button button-outline" href={asset('cv/ahmad-abdullah-' + lang + '.pdf')} download>{t.cv} <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <aside class="profile-box" aria-labelledby="profile-title">
+        <div class="profile-heading"><span class="profile-icon" aria-hidden="true">⌘</span><h2 id="profile-title">{t.profileTitle}</h2></div>
+        <dl>{t.profile.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </aside>
+    </div>
+  </section>
+  <section class="wrap section" aria-labelledby="selected">
+    <div class="section-head"><h2 id="selected">{t.selected}</h2><a class="text-link" href={url(lang, 'projects')}>{t.allProjects} <span aria-hidden="true">↗</span></a></div>
+    <ul class="card-grid" role="list">{projects.filter((entry) => 'featured' in entry.data && entry.data.featured).slice(0, 3).map((entry) => <Card {lang} type="projects" {entry} />)}</ul>
+  </section>
+  <section class="section section-tinted" aria-labelledby="latest">
+    <div class="wrap">
+      <div class="section-head"><h2 id="latest">{t.articles}</h2><a class="text-link" href={url(lang, 'blog')}>{t.allPosts} <span aria-hidden="true">↗</span></a></div>
+      <ul class="card-grid" role="list">{blog.slice(0, 3).map((entry) => <Card {lang} type="blog" {entry} />)}</ul>
+    </div>
+  </section>
+  <section class="wrap section" aria-labelledby="skills">
+    <div class="section-head"><h2 id="skills">{t.skillsTitle}</h2><a class="text-link" href={url(lang, 'skills')}>{t.allSkills} <span aria-hidden="true">↗</span></a></div>
+    <ul class="skill-preview" role="list">{skills.map(([label, , tools]) => <li><h3>{label}</h3><p>{tools}</p></li>)}</ul>
+  </section>
+  <section class="wrap cta-wrap" aria-labelledby="contact-title">
+    <div class="cta"><div><h2 id="contact-title">{t.cta}</h2><p>{t.ctaText}</p></div><a class="button button-on-navy" href={url(lang, 'contact')}>{t.contactAction} <span aria-hidden="true">↗</span></a></div>
+  </section>
+</Site>

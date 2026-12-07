@@ -1,0 +1,31 @@
+---
+import Site from '../../layouts/Site.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import { copy, languages, url, type Language } from '../../site';
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Language;
+const en = lang === 'en';
+const t = copy[lang];
+const configured = Boolean(import.meta.env.PUBLIC_CONTACT_ENDPOINT?.startsWith('https://') && import.meta.env.PUBLIC_TURNSTILE_SITE_KEY);
+const description = en ? 'How this portfolio handles hosting, preferences, and contact form data.' : 'Wie dieses Portfolio Daten beim Hosting, bei Einstellungen und im Kontaktformular verarbeitet.';
+---
+<Site {lang} path="privacy" title={t.privacy} {description} noindex>
+  <PageHeading title={t.privacy} {description} />
+  <div class="wrap legal">
+    <div class="prose">
+      <p class="notice">{en ? 'Draft. The bracketed items must be completed using the actual provider settings and applicable legal requirements.' : 'Entwurf. Angaben in eckigen Klammern anhand der tatsächlichen Anbietereinstellungen und geltenden Anforderungen ergänzen.'}</p>
+      <h2>{en ? 'Controller' : 'Verantwortlicher'}</h2>
+      <p>Ahmad Abdullah · {t.region} · <a href={url(lang, 'contact')}>{t.contact}</a></p>
+      <p>{en ? '[Complete required controller and contact details.]' : '[Erforderliche Angaben zum Verantwortlichen und zur Kontaktaufnahme ergänzen.]'}</p>
+      <h2>{en ? 'Hosting and preferences' : 'Hosting und Einstellungen'}</h2>
+      <p>{en ? 'GitHub Pages hosts the website. The hosting provider may process technical request data such as an IP address to serve and protect the site. [Confirm the provider information, legal basis, applicable transfers, and log retention.]' : 'Die Website wird über GitHub Pages bereitgestellt. Der Hostinganbieter kann technische Zugriffsdaten wie eine IP-Adresse zur Bereitstellung und zum Schutz der Website verarbeiten. [Anbieterangaben, Rechtsgrundlage, mögliche Datenübermittlungen und Speicherdauer der Protokolle prüfen.]'}</p>
+      <p>{en ? 'The site stores the language and display preferences locally in your browser. You can remove them in your browser’s site data settings. This site uses no analytics or marketing cookies.' : 'Die Website speichert Sprache und Farbschema lokal in Ihrem Browser. Sie können diese Einstellungen in den Website-Daten Ihres Browsers löschen. Diese Website verwendet keine Analyse- oder Marketing-Cookies.'}</p>
+      <h2>{en ? 'Contact form and spam checks' : 'Kontaktformular und Spamschutz'}</h2>
+      {!configured && <p>{en ? 'Message delivery is currently disabled. The processing below applies when the form is enabled.' : 'Der Nachrichtenversand ist derzeit deaktiviert. Die folgende Verarbeitung betrifft das freigeschaltete Formular.'}</p>}
+      <p>{en ? 'When the form is active, it sends your name, reply email address, subject, message, and consent selection to a Cloudflare Worker. I use this information to respond to your inquiry. The Worker uses Resend to deliver the message to my inbox. [Confirm the legal basis, processors, applicable data transfers, and provider settings.]' : 'Wenn das Formular aktiv ist, sendet es Ihren Namen, Ihre E-Mail-Adresse für die Antwort, Betreff, Nachricht und Ihre Einwilligung an einen Cloudflare Worker. Ich verwende diese Angaben zur Beantwortung Ihrer Anfrage. Der Worker stellt die Nachricht über Resend an mein Postfach zu. [Rechtsgrundlage, Auftragsverarbeiter, mögliche Datenübermittlungen und Anbietereinstellungen prüfen.]'}</p>
+      <p>{en ? 'When you start verification, Cloudflare Turnstile processes technical browser and connection data to detect automated submissions. The Worker checks the verification token and limits submissions using a pseudonymous key derived from the connection IP address. [Confirm provider processing and retention.]' : 'Wenn Sie die Überprüfung starten, verarbeitet Cloudflare Turnstile technische Browser- und Verbindungsdaten zur Erkennung automatisierter Eingaben. Der Worker prüft das Verifizierungstoken und begrenzt Einsendungen anhand eines pseudonymen Schlüssels, der aus der Verbindungs-IP abgeleitet wird. [Verarbeitung und Speicherdauer beim Anbieter prüfen.]'}</p>
+      <h2>{en ? 'Retention and rights' : 'Speicherdauer und Rechte'}</h2>
+      <p>{en ? 'I keep messages for [complete storage duration or deletion criteria]. [Confirm deletion arrangements for the inbox, delivery provider, hosting, and abuse protection.] Depending on the applicable law, you can have rights to access, correct, erase, or restrict processing of data, to object, to data portability, to withdraw consent, and to lodge a complaint. [Complete the relevant contact and supervisory authority details.]' : 'Ich speichere Nachrichten für [Speicherdauer oder Löschkriterien ergänzen]. [Löschfristen für Postfach, Zustelldienst, Hosting und Spamschutz prüfen.] Nach geltendem Recht können Sie Auskunft, Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen, Widerspruch einlegen, Datenübertragbarkeit beanspruchen, Ihre Einwilligung widerrufen und sich bei einer Aufsichtsbehörde beschweren. [Zuständigen Kontakt und Angaben zur Aufsichtsbehörde ergänzen.]'}</p>
+    </div>
+  </div>
+</Site>

@@ -1,0 +1,28 @@
+---
+import Site from '../../layouts/Site.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import { profile } from '../../profile';
+import { asset, copy, languages, url, type Language } from '../../site';
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Language;
+const t = copy[lang];
+const p = profile[lang];
+---
+<Site {lang} path="about" title={p.aboutTitle} description={p.intro}>
+  <PageHeading title={p.aboutTitle} description={p.intro} />
+  <div class="wrap about-grid">
+    <div class="prose">
+      <h2>{p.storyTitle}</h2>
+      {p.story.map((para) => <p>{para}</p>)}
+      <h2>{p.styleTitle}</h2><p>{p.style}</p>
+      <div class="actions">
+        <a class="button" href={url(lang, 'contact')}>{t.contactAction}</a>
+        <a class="button button-outline" download href={asset('cv/ahmad-abdullah-' + lang + '.pdf')}>{t.cv} ↓</a>
+      </div>
+    </div>
+    <section class="timeline" aria-labelledby="timeline-title">
+      <h2 id="timeline-title">{p.timelineTitle}</h2>
+      <ol role="list">{p.timeline.map(([date, title, summary]) => <li><p class="timeline-date">{date}</p><h3>{title}</h3><p>{summary}</p></li>)}</ol>
+    </section>
+  </div>
+</Site>

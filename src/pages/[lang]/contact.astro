@@ -1,0 +1,172 @@
+---
+import Site from '../../layouts/Site.astro';
+import PageHeading from '../../components/PageHeading.astro';
+import { copy, languages, url, type Language } from '../../site';
+
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Language;
+const en = lang === 'en';
+const t = copy[lang];
+const title = en ? 'Send me a message' : 'Schreiben Sie mir';
+const description = en
+  ? 'For questions about my work, IT support and security roles, or international opportunities.'
+  : 'Für Fragen zu meiner Arbeit, Stellen im IT-Support und in der IT-Sicherheit oder internationale Möglichkeiten.';
+const endpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT ?? '';
+const sitekey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+const configured = endpoint.startsWith('https://') && Boolean(sitekey);
+---
+<Site {lang} path="contact" {title} {description}>
+  <PageHeading {title} {description} />
+  <div class="wrap">
+    <div class="contact-wrap">
+      {!configured && <p class="notice">{en ? 'Message delivery is currently unavailable. The form will open once the contact service is set up.' : 'Der Nachrichtenversand ist derzeit nicht verfügbar. Das Formular wird freigeschaltet, sobald der Kontaktdienst eingerichtet ist.'}</p>}
+      <noscript><p class="notice">{en ? 'This form needs JavaScript to run spam verification and send a message.' : 'Dieses Formular benötigt JavaScript für den Spamschutz und den Nachrichtenversand.'}</p></noscript>
+      <form class="form-box" data-contact data-enabled={String(configured)} data-endpoint={endpoint} data-sitekey={sitekey}
+        data-success={en ? 'Thank you, I will reply as soon as possible.' : 'Vielen Dank. Ich antworte so bald wie möglich.'}
+        data-error={en ? 'The message could not be sent. Your text is still here. Please try again.' : 'Die Nachricht konnte nicht gesendet werden. Ihr Text bleibt erhalten. Bitte versuchen Sie es erneut.'}
+        data-rate={en ? 'Too many attempts. Please wait a minute and try again.' : 'Zu viele Versuche. Bitte warten Sie eine Minute und versuchen Sie es erneut.'}
+        data-challenge={en ? 'Please complete the spam verification and try again.' : 'Bitte schließen Sie den Spamschutz ab und versuchen Sie es erneut.'}
+        data-sending={en ? 'Sending…' : 'Wird gesendet…'}>
+        <fieldset class="form-grid" disabled >
+          <legend class="sr-only">{t.contact}</legend>
+          <div class="form-pair">
+            <label class="form-field">Name<input name="name" autocomplete="name" maxlength="100" required /></label>
+            <label class="form-field">{en ? 'Your email' : 'Ihre E-Mail-Adresse'}<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+          </div>
+          <label class="form-field">{en ? 'Subject' : 'Betreff'}<input name="subject" maxlength="140" required /></label>
+          <label class="form-field">{en ? 'Message' : 'Nachricht'}
+            <textarea name="message" rows="7" minlength="10" maxlength="3000" aria-describedby="message-count" required></textarea>
+            <span class="message-count" id="message-count"><span data-count>0</span> / 3000 {en ? 'characters' : 'Zeichen'}</span>
+          </label>
+          <div class="trap" aria-hidden="true"><label>{en ? 'Leave this field empty' : 'Dieses Feld leer lassen'}<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <div>
+            <label class="consent"><input name="consent" type="checkbox" required />
+              <span>{en ? 'I consent to my details being processed to respond to my message.' : 'Ich willige ein, dass meine Angaben zur Beantwortung meiner Nachricht verarbeitet werden.'}</span>
+            </label>
+            <a href={url(lang, 'privacy')}>{t.privacy}</a>
+          </div>
+          {configured && <div>
+            <p class="verification-hint">{en ? 'Spam verification uses Cloudflare Turnstile. It loads when you select Verify.' : 'Der Spamschutz nutzt Cloudflare Turnstile und wird geladen, wenn Sie „Überprüfen“ auswählen.'}</p>
+            <button type="button" class="button button-outline" data-verify>{en ? 'Verify' : 'Überprüfen'}</button>
+            <div data-widget></div>
+          </div>}
+          <div><button class="button" type="submit">{en ? 'Send message' : 'Nachricht senden'} <span aria-hidden="true">↗</span></button></div>
+        </fieldset>
+        <p class="form-status" role="status" aria-atomic="true"></p>
+      </form>
+    </div>
+  </div>
+</Site>
+<script>
+  interface Turnstile {
+    render(container: HTMLElement, options: Record<string, unknown>): string;
+    reset(widget: string): void;
+    remove(widget: string): void;
+  }
+  const form = document.querySelector<HTMLFormElement>('[data-contact]');
+  if (form) activate(form);
+
+  function activate(form: HTMLFormElement) {
+    const fieldset = form.querySelector('fieldset')!;
+    const message = form.querySelector('textarea')!;
+    const count = form.querySelector<HTMLElement>('[data-count]')!;
+    const status = form.querySelector<HTMLElement>('[role="status"]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    const verify = form.querySelector<HTMLButtonElement>('[data-verify]')!;
+    const widgetContainer = form.querySelector<HTMLElement>('[data-widget]')!;
+    const { endpoint, sitekey, enabled, success, error, rate, challenge, sending } = form.dataset;
+    const updateStatus = (text = '', failed = false) => {
+      status.textContent = text;
+      status.toggleAttribute('data-error', failed);
+    };
+    form.addEventListener('submit', (event) => event.preventDefault());
+    if (enabled !== 'true' || !endpoint || !sitekey) return;
+    fieldset.disabled = false;
+    message.addEventListener('input', () => { count.textContent = String(message.value.length); });
+
+    let widget: string | undefined;
+    let token = '';
+    let script: Promise<Turnstile> | undefined;
+    const acquire = () => script ??= new Promise<Turnstile>((resolve, reject) => {
+      const loader = document.createElement('script');
+      loader.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      loader.async = true;
+      loader.onload = () => {
+        const turnstile = (window as Window & { turnstile?: Turnstile }).turnstile;
+        if (turnstile) resolve(turnstile);
+        else reject(new Error('Verification unavailable'));
+      };
+      loader.onerror = () => { loader.remove(); reject(new Error('Verification unavailable')); };
+      document.head.append(loader);
+    });
+
+    async function setup() {
+      if (verify.disabled) return;
+      verify.disabled = true;
+      try {
+        const turnstile = await acquire();
+        updateStatus();
+        if (widget !== undefined) turnstile.reset(widget);
+        else {
+          widget = turnstile.render(widgetContainer, {
+            sitekey, size: widgetContainer.clientWidth < 300 ? 'compact' : 'flexible', theme: 'auto', action: 'contact',
+            language: document.documentElement.lang,
+            callback: (value: string) => { token = value; updateStatus(); },
+            'expired-callback': () => { token = ''; updateStatus(challenge, true); verify.disabled = false; },
+            'error-callback': () => { token = ''; updateStatus(challenge, true); verify.disabled = false; },
+          });
+          widgetContainer.focus();
+        }
+      } catch {
+        script = undefined;
+        updateStatus(challenge, true);
+        verify.disabled = false;
+      }
+    }
+
+    widgetContainer.tabIndex = -1;
+    verify.addEventListener('click', setup);
+    form.addEventListener('submit', async () => {
+      if (submit.disabled) return;
+      if (!token) {
+        updateStatus(challenge, true);
+        if (!verify.disabled) verify.focus();
+        return;
+      }
+      const payload = Object.fromEntries(new FormData(form));
+      submit.disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      updateStatus(sending);
+      let result = error;
+      let failed = true;
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'omit',
+          signal: AbortSignal.timeout(20000),
+          body: JSON.stringify({ ...payload, token }),
+        });
+        if (response.ok && (await response.json()).ok === true) {
+          form.reset();
+          count.textContent = '0';
+          result = success;
+          failed = false;
+        } else if (response.status === 429) result = rate;
+        else if (response.status === 403) result = challenge;
+      } catch {
+        // Keep the draft and let the visitor verify again.
+      } finally {
+        token = '';
+        if (widget !== undefined) {
+          (await script)?.remove(widget);
+          widget = undefined;
+        }
+        verify.disabled = false;
+        submit.disabled = false;
+        form.removeAttribute('aria-busy');
+        updateStatus(result, failed);
+      }
+    });
+  }
+</script>
