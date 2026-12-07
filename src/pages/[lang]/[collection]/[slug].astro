@@ -33,7 +33,7 @@ const checklist = ['support-escalation', 'tier-2-checklist'].includes(Astro.para
       <div class="meta">{entry.data.tags.map((topic: keyof typeof tags.en) => <span class="tag">{tags[lang][topic]}</span>)}<span>{minutes(entry.body)} {t.mins}</span></div>
       <h1>{entry.data.title}</h1>
       <p class="lead">{entry.data.summary}</p>
-      {checklist && <a class="button button-outline" href={url(lang, 'checklist')}>{t.checklist} ↗</a>}
+      {checklist && <a class="button button-outline" href={url(lang, 'checklist')}>{t.checklist} <span class="arrow" aria-hidden="true"></span></a>}
     </header>
     <div class="article-grid">
       <div class="prose"><Content /></div>

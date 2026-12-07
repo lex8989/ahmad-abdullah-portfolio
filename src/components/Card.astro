@@ -14,7 +14,7 @@ const project = type === 'projects';
       <div class="meta">{topics.map((topic) => <span class="tag">{tags[lang][topic]}</span>)}{!project && <span>{minutes(entry.body)} {t.mins}</span>}</div>
       <h3><a href={url(lang, type + '/' + slug(entry.id))}>{title}</a></h3>
       <p>{summary}</p>
-      <span class="card-action" aria-hidden="true">{project ? t.details : t.read} <span>↗</span></span>
+      <span class="card-action" aria-hidden="true">{project ? t.details : t.read} <span class="arrow"></span></span>
     </div>
   </article>
 </li>

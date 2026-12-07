@@ -13,6 +13,6 @@ const description = lang === 'en' ? 'Eight steps for an escalated IT support tic
   <div class="wrap checklist-body">
     <a class="button" href={asset('cv/tier-2-checklist-' + lang + '.pdf')} download>{t.pdf} ↓</a>
     <ol class="checklist">{checklist[lang].map(([heading, text]) => <li><h2>{heading}</h2><p>{text}</p></li>)}</ol>
-    <a class="text-link" href={url(lang, 'blog/tier-2-checklist')}>{t.read} ↗</a>
+    <a class="text-link" href={url(lang, 'blog/tier-2-checklist')}>{t.read} <span class="arrow" aria-hidden="true"></span></a>
   </div>
 </Site>

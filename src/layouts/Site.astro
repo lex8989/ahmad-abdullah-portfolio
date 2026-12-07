@@ -76,7 +76,7 @@ const active = path.split('/')[0];
       <nav aria-label={lang === 'en' ? 'Footer links' : 'Links im Seitenfuß'}>
         <a href={url(lang, 'imprint')}>{t.imprint}</a>
         <a href={url(lang, 'privacy')}>{t.privacy}</a>
-        <a href="https://www.linkedin.com/in/ahmad-abdu" rel="me noreferrer">{t.linkedin} <span aria-hidden="true">↗</span></a>
+        <a href="https://www.linkedin.com/in/ahmad-abdu" rel="me noreferrer">{t.linkedin} <span class="arrow" aria-hidden="true"></span></a>
       </nav>
       <label class="theme-label" hidden>
         <span>{t.theme}</span>
